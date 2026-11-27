@@ -73,6 +73,10 @@ ADD --checksum=sha256:c8d6c299628c149dfcc7c1b15da067c7670c87d03e584aa25ef264d578
 ADD --checksum=sha256:6eb0661f5cc1db8f3168bf8b0b89b863c65e3131ec9fee9ff57ace78a7b846ba \
     https://raw.githubusercontent.com/willuhn/hibiscus.server/e3554c7d07633bcc135b5585cf4d54af33af8412/src/de/willuhn/jameica/hbci/payment/Settings.java \
     /tmp/Settings.java
+ADD --checksum=sha256:19f9a58cd6223ecc236acddbdd8b31ed50c07ab04f10c53b141a6f008ba3b631 \
+    https://raw.githubusercontent.com/willuhn/jameica.webadmin/d121366e44160fb27718751bda7582854c8733a7/src/de/willuhn/jameica/webadmin/server/HttpServiceImpl.java \
+    /tmp/HttpServiceImpl.java
+COPY branding/PublicBrandingHandler.java /tmp/PublicBrandingHandler.java
 COPY .github/scripts/ApiCompatibility.java /tmp/ApiCompatibility.java
 RUN set -eu; \
     classpath="$(find /usr/local/hibiscus -name '*.jar' -printf '%p:' | sed 's/:$//')"; \
@@ -84,13 +88,21 @@ RUN set -eu; \
     sed -i 's/getBoolean("vop\.approve",false)/getBoolean("vop.approve",true)/' /tmp/Settings.java; \
     javac -encoding ISO-8859-1 -cp "$classpath" -d /tmp/patched-server /tmp/Settings.java; \
     jar uf /usr/local/hibiscus/plugins/hibiscus.server/hibiscus.server.jar -C /tmp/patched-server .; \
-    # Remove only the now-invalid signatures from our two modified JARs.
+    webadmin=/usr/local/hibiscus/plugins/jameica.webadmin/jameica.webadmin.jar; \
+    test "$(grep -Fc 'this.server.setHandler(coll);' /tmp/HttpServiceImpl.java)" = 1; \
+    sed -i 's/this.server.setHandler(coll);/this.server.setHandler(new PublicBrandingHandler(coll));/' /tmp/HttpServiceImpl.java; \
+    javac -encoding ISO-8859-1 -cp "$classpath" -d /tmp/patched-webadmin /tmp/HttpServiceImpl.java /tmp/PublicBrandingHandler.java; \
+    jar uf "$webadmin" -C /tmp/patched-webadmin .; \
+    zip -d "$webadmin" META-INF/CN_JAMEI.SF META-INF/CN_JAMEI.RSA; \
+    # Strip invalidated signatures from the modified banking JARs.
     # Signature verification for Java and all other JARs stays enabled.
     zip -d /usr/local/hibiscus/plugins/hibiscus/hibiscus.jar META-INF/CN_JAMEI.SF META-INF/CN_JAMEI.RSA; \
     zip -d /usr/local/hibiscus/plugins/hibiscus.server/hibiscus.server.jar META-INF/CN_JAMEI.SF META-INF/CN_JAMEI.RSA; \
     java -cp "$classpath" /tmp/ApiCompatibility.java /usr/local/hibiscus/plugins
 
 FROM runtime-base
+COPY --from=compatibility /usr/local/hibiscus/plugins/jameica.webadmin/jameica.webadmin.jar \
+    /usr/local/hibiscus/plugins/jameica.webadmin/jameica.webadmin.jar
 COPY --from=compatibility /usr/local/hibiscus/plugins/hibiscus/hibiscus.jar \
     /usr/local/hibiscus/plugins/hibiscus/hibiscus.jar
 COPY --from=compatibility /usr/local/hibiscus/plugins/hibiscus.server/hibiscus.server.jar \
@@ -105,11 +117,11 @@ RUN gateway=/opt/supergateway/dist/lib/streamableHttpApp.js \
  && test "$(grep -Fxc '    const app = express();' "$gateway")" = 1 \
  && sed -i '/^    const app = express();$/a\    app.get("/", (_req, res) => res.sendFile("/usr/local/share/mcp-branding/index.html"));\n    app.get("/favicon.svg", (_req, res) => res.sendFile("/usr/local/share/mcp-branding/favicon.svg"));' "$gateway" \
  && node --check "$gateway"
-COPY branding/favicon.png /usr/local/hibiscus/plugins/jameica.webadmin/webapps/webadmin/favicon.png
+COPY branding/index.html branding/favicon.png /usr/local/share/hibiscus-branding/
 RUN for plugin in hibiscus.server jameica.webadmin; do \
         view="/usr/local/hibiscus/plugins/$plugin/lib/velocity/includes/header.vm"; \
         grep -q '<title>.*</title>' "$view" && \
-        sed -i 's|<title>.*</title>|<title>Hibiscus</title>\n    <link rel="icon" type="image/png" href="/webadmin/favicon.png">|' "$view" && \
+        sed -i 's|<title>.*</title>|<title>Hibiscus</title>\n    <link rel="icon" type="image/png" href="/favicon.png">|' "$view" && \
         grep -Fq '<title>Hibiscus</title>' "$view" || exit 1; \
     done
 COPY systemd/ /usr/lib/systemd/system/

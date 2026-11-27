@@ -30,15 +30,19 @@ function launch(executable, args, options) {
   p.on('error', e => {logs += String(e);});
   return p;
 }
-function request(path, body, auth = true) {
+function request(path, body, auth = true, method = body ? 'POST' : 'GET') {
   return new Promise((resolve, reject) => {
     const headers = {};
     if (auth) headers.Authorization = 'Basic ' + Buffer.from(`foobar:${password}`).toString('base64');
     if (body) headers['Content-Type'] = 'text/xml';
     const req = https.request({hostname:'127.0.0.1', port:8080, path,
-      method:body ? 'POST':'GET', headers, rejectUnauthorized:false, timeout:3000}, res => {
-      let text = ''; res.setEncoding('utf8'); res.on('data', d => {text += d;});
-      res.on('end', () => resolve({status:res.statusCode, text}));
+      method, headers, rejectUnauthorized:false, timeout:3000}, res => {
+      const chunks = [];
+      res.on('data', chunk => chunks.push(chunk));
+      res.on('end', () => {
+        const bytes = Buffer.concat(chunks);
+        resolve({status:res.statusCode, headers:res.headers, bytes, text:bytes.toString('utf8')});
+      });
     });
     req.on('timeout', () => req.destroy(new Error('request timeout')));
     req.on('error', reject); req.end(body);
@@ -110,7 +114,29 @@ try {
     banking = await startBanking();
     await checkVoPDefault(explicit, `Explicit vop.approve=${explicit} is respected`);
   }
-  assert.equal((await request('/hibiscus/', undefined, false)).status, 401);
+  const landing = await request('/', undefined, false);
+  assert.equal(landing.status, 200);
+  assert.match(landing.text, /<title>Hibiscus<\/title>/);
+  assert.match(landing.text, /href="\/favicon.png"/);
+  assert.match(landing.text, /href="\/hibiscus\/"/);
+  const logo = await readFile('/usr/local/share/hibiscus-branding/favicon.png');
+  for (const path of ['/favicon.png', '/webadmin/favicon.png']) {
+    const icon = await request(path, undefined, false);
+    assert.equal(icon.status, 200, path);
+    assert.equal(icon.headers['content-type'], 'image/png');
+    assert.deepEqual(icon.bytes, logo);
+    const head = await request(path, undefined, false, 'HEAD');
+    assert.equal(head.status, 200);
+    assert.equal(Number(head.headers['content-length']), logo.length);
+    assert.equal(head.bytes.length, 0);
+  }
+  for (const path of ['/hibiscus/', '/webadmin/', '/xmlrpc/']) {
+    const protectedPage = await request(path, undefined, false);
+    assert.equal(protectedPage.status, 401, path);
+    assert.match(protectedPage.headers['www-authenticate'], /^Basic /i);
+  }
+  assert.equal((await request('/', '<methodCall/>', false)).status, 401);
+  console.log('PASS: public Hibiscus title and favicon, protected banking and admin routes');
   for (const method of ['hibiscus.xmlrpc.konto.find','hibiscus.xmlrpc.sepaueberweisung.find']) {
     const params = method.includes('sepaueberweisung')
       ? '<param><value><string></string></value></param>'.repeat(3) : '';
