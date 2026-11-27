@@ -100,6 +100,18 @@ COPY --from=hibiscus-mcp --chown=hibiscus-mcp:hibiscus-mcp \
      /opt/hibiscus-mcp /opt/hibiscus-mcp
 COPY --from=hibiscus-mcp --chown=hibiscus-mcp:hibiscus-mcp \
      /opt/supergateway /opt/supergateway
+COPY branding/mcp/ /usr/local/share/mcp-branding/
+RUN gateway=/opt/supergateway/dist/lib/streamableHttpApp.js \
+ && test "$(grep -Fxc '    const app = express();' "$gateway")" = 1 \
+ && sed -i '/^    const app = express();$/a\    app.get("/", (_req, res) => res.sendFile("/usr/local/share/mcp-branding/index.html"));\n    app.get("/favicon.svg", (_req, res) => res.sendFile("/usr/local/share/mcp-branding/favicon.svg"));' "$gateway" \
+ && node --check "$gateway"
+COPY branding/favicon.png /usr/local/hibiscus/plugins/jameica.webadmin/webapps/webadmin/favicon.png
+RUN for plugin in hibiscus.server jameica.webadmin; do \
+        view="/usr/local/hibiscus/plugins/$plugin/lib/velocity/includes/header.vm"; \
+        grep -q '<title>.*</title>' "$view" && \
+        sed -i 's|<title>.*</title>|<title>Hibiscus</title>\n    <link rel="icon" type="image/png" href="/webadmin/favicon.png">|' "$view" && \
+        grep -Fq '<title>Hibiscus</title>' "$view" || exit 1; \
+    done
 COPY systemd/ /usr/lib/systemd/system/
 
 RUN node --check /opt/hibiscus-mcp/server.mjs \

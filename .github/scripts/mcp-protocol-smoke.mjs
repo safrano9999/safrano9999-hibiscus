@@ -122,3 +122,11 @@ try {
   upstreamStub.closeAllConnections();
   await new Promise((resolve, reject) => upstreamStub.close((error) => error ? reject(error) : resolve()));
 }
+
+const landingPage = await fetch('http://127.0.0.1:8000/');
+assert.equal(landingPage.status, 200);
+assert.ok((await landingPage.text()).includes('<title>Hibiscus MCP</title>'));
+const favicon = await fetch('http://127.0.0.1:8000/favicon.svg');
+assert.equal(favicon.status, 200);
+assert.ok(favicon.headers.get('content-type').startsWith('image/svg+xml'));
+assert.ok((await favicon.text()).includes('data:image/png;base64,'));
