@@ -7,6 +7,7 @@ NODE="${HIBISCUS_MCP_NODE:-}"
 [ -x "$NODE" ] || { echo 'Node.js is missing; rerun ./setup.sh' >&2; exit 1; }
 
 printf -v stdio '%q %q' "$NODE" "$SCRIPT_DIR/server.mjs"
+export SUPERGATEWAY_BEARER_ENV=HIBISCUS_MCP_REQUEST_BEARER
 exec "$NODE" "$SCRIPT_DIR/.runtime/supergateway/dist/index.js" \
   --stdio "$stdio" --outputTransport streamableHttp --stateful \
   --host "${HIBISCUS_MCP_HOST:-127.0.0.1}" \

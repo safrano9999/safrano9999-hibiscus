@@ -4,27 +4,11 @@
 ARG NODE_IMAGE=docker.io/library/node:24-alpine@sha256:760e44b64c78674d9c79fa32e63c0ba8f817f79791e1aa32e07669bb0bfeaeaa
 
 FROM ${NODE_IMAGE} AS builder
-ARG SUPERGATEWAY_REVISION=973c4595250dcd59da83c12c4f11ff653b6cd4f0
-RUN apk add --no-cache git
-WORKDIR /src/supergateway
-RUN git init \
-    && git remote add origin https://github.com/supercorp-ai/supergateway.git \
-    && git fetch --depth=1 origin "${SUPERGATEWAY_REVISION}" \
-    && git checkout --detach FETCH_HEAD \
-    && test "$(git rev-parse HEAD)" = "${SUPERGATEWAY_REVISION}"
-COPY patches/supergateway-bearer.patch /tmp/supergateway-bearer.patch
-COPY patches/supergateway-bind-host.patch /tmp/supergateway-bind-host.patch
-COPY patches/supergateway-mcp-sdk.patch /tmp/supergateway-mcp-sdk.patch
-RUN git apply --unidiff-zero --check /tmp/supergateway-bearer.patch \
-    && git apply --unidiff-zero /tmp/supergateway-bearer.patch \
-    && git apply --check /tmp/supergateway-bind-host.patch \
-    && git apply /tmp/supergateway-bind-host.patch \
-    && git apply --check /tmp/supergateway-mcp-sdk.patch \
-    && git apply /tmp/supergateway-mcp-sdk.patch \
-    && npm ci \
-    && npm run build \
-    && npm prune --omit=dev
+RUN apk add --no-cache bash git
 WORKDIR /src/hibiscus-mcp
+COPY scripts/setup-supergateway.sh scripts/
+RUN HIBISCUS_MCP_NODE=/usr/local/bin/node scripts/setup-supergateway.sh \
+    && mv .runtime/supergateway /src/supergateway
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 COPY server.mjs sync.mjs ./

@@ -2,13 +2,10 @@
 set -euo pipefail
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
-REVISION=a78bd90804d3080e8268961949f22575b34826f0
+REVISION=4422d3c07634a93dfea46d9b70acdeb815cf55de
 TARGET="$ROOT/.runtime/supergateway"
-patch_hash="$(cd "$ROOT/patches" && sha256sum supergateway-*.patch | sha256sum | awk '{print $1}')"
-stamp="$REVISION $patch_hash"
-
 if [ -d "$TARGET/node_modules/express" ] && [ -f "$TARGET/dist/index.js" ] \
-  && [ "$(cat "$TARGET/.hibiscus-build" 2>/dev/null || true)" = "$stamp" ]; then
+  && [ "$(cat "$TARGET/.hibiscus-build" 2>/dev/null || true)" = "$REVISION" ]; then
   exit 0
 fi
 
@@ -22,17 +19,15 @@ mkdir -p "$ROOT/.runtime"
 tmp="$(mktemp -d "$ROOT/.runtime/.supergateway.XXXXXX")"
 trap 'rm -rf -- "$tmp"' EXIT
 git -C "$tmp" init -q
-git -C "$tmp" remote add origin https://github.com/supercorp-ai/supergateway.git
+git -C "$tmp" remote add origin https://github.com/safrano9999/safrano9999-supergateway-multi.git
 git -C "$tmp" fetch -q --depth=1 origin "$REVISION"
 git -C "$tmp" checkout -q --detach FETCH_HEAD
-git -C "$tmp" apply --unidiff-zero --check "$ROOT/patches/supergateway-bearer.patch"
-git -C "$tmp" apply --unidiff-zero "$ROOT/patches/supergateway-bearer.patch"
-# Supergateway 4.2.1 supplies --host natively; keep its upstream dependency lock.
+test "$(git -C "$tmp" rev-parse HEAD)" = "$REVISION"
 npm --prefix "$tmp" ci
 npm --prefix "$tmp" run build
-"$NODE_BIN" "$ROOT/scripts/verify-supergateway.mjs" "$tmp" HIBISCUS_MCP_REQUEST_BEARER
+"$NODE_BIN" "$tmp/scripts/verify-bearer.mjs" "$tmp" HIBISCUS_MCP_REQUEST_BEARER
 npm --prefix "$tmp" prune --omit=dev
-printf '%s\n' "$stamp" > "$tmp/.hibiscus-build"
+printf '%s\n' "$REVISION" > "$tmp/.hibiscus-build"
 rm -rf -- "$TARGET"
 mv "$tmp" "$TARGET"
 trap - EXIT

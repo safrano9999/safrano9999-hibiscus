@@ -97,12 +97,7 @@ nur in vertrauenswürdigen Netzen erreichbar sein.
 - Transport: stateful Streamable HTTP
 - Sitzungszeit: 60 Minuten
 
-Der interne stdio-Server steht in [`server.mjs`](server.mjs). Die HTTP-Brücke
-basiert auf einer fest gepinnten Supergateway-Revision mit den Patches unter
-[`patches/`](patches/). Der Bearer wird beim MCP-Initialize an die Sitzung
-gebunden; Folgeanfragen derselben Sitzung müssen denselben Bearer senden. Für
-den internen, typischerweise selbstsignierten Hibiscus-Endpunkt ist die
-TLS-Zertifikatsprüfung bewusst deaktiviert.
+The stdio server runs from `server.mjs`. Its Streamable HTTP endpoint uses a pinned commit of the [Safrano Supergateway fork](https://github.com/safrano9999/safrano9999-supergateway-multi). The gateway passes the initial bearer token to the stdio process and requires the same token for that session. The internal Hibiscus connection supports self-signed TLS certificates.
 
 ## Konfiguration und Deployment
 
@@ -152,5 +147,3 @@ zusammen. Dafür muss kein `hibiscus-mcp`-Image veröffentlicht werden.
 `STANDALONE/Containerfile` bleibt als optionaler separater Build erhalten
 (Build-Kontext: Wurzel dieses Repos). Die manuell auslösbare Container-Action
 verwendet diese Datei. Bare Metal ist weiterhin über `setup.sh` möglich.
-Die bereits eingesetzten Supergateway-Patches für Bearer, Bind-Adresse und
-MCP-SDK 1.30.0 sind hier zusammengeführt.

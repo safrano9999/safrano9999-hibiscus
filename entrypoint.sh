@@ -1,6 +1,7 @@
 #!/bin/sh
 set -eu
 
+export SUPERGATEWAY_BEARER_ENV=HIBISCUS_MCP_REQUEST_BEARER
 exec node /opt/supergateway/dist/index.js \
   --stdio "node /opt/hibiscus-mcp/server.mjs" \
   --outputTransport streamableHttp --stateful \
