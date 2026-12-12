@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       image_tag:
-        description: "Image tag to publish. Empty uses YYYY.M.D."
+        description: "Optional YYYY.MM.N override. Must match the next monthly release."
         required: false
         default: ""
       push_latest:
@@ -26,7 +26,7 @@ on:
         type: boolean
 
 concurrency:
-  group: safrano9999-hibiscus-${{ github.ref }}
+  group: safrano9999-hibiscus-release
   cancel-in-progress: false
 
 permissions:
@@ -39,13 +39,16 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
-      - name: Select one release for both architectures
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Allocate the next monthly release for both architectures
         id: version
         env:
+          GH_TOKEN: ${{ github.token }}
           REQUESTED_TAG: ${{ inputs.image_tag }}
         run: |
-          version="${REQUESTED_TAG:-$(date -u +%Y.%-m.%-d)}"
-          [[ "$version" =~ ^[A-Za-z0-9_.-]+$ ]]
+          version="$(python3 .github/scripts/resolve-image-tag.py)"
           echo "version=$version" >> "$GITHUB_OUTPUT"
   build-test-publish:
     needs: release
@@ -94,13 +97,8 @@ jobs:
           IMAGE_TAG: ${{ needs.release.outputs.version }}
         run: |
           set -euo pipefail
-          version="$IMAGE_TAG"
-          if [ -z "$version" ]; then
-            version="$(date -u +%Y.%-m.%-d)"
-          fi
-          [[ "$version" =~ ^[A-Za-z0-9_.-]+$ ]]
           {
-            echo "version=$version"
+            echo "version=${IMAGE_TAG:?Missing monthly release version}"
             echo "candidate=${IMAGE_NAME}:candidate-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           } >> "$GITHUB_OUTPUT"
 
