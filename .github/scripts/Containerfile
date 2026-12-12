@@ -30,7 +30,7 @@ FROM registry.fedoraproject.org/fedora:45@sha256:c15d8d6067038f1d6b10d8e1b8440f7
 
 COPY --from=hibiscus-release /usr/local/hibiscus /usr/local/hibiscus
 ADD --checksum=sha256:bb3bc54587a3ff525d68d1763fae811ba8b2a6d8fc1684e157f3beb9a8c8feec \
-    https://repo.maven.apache.org/maven2/com/github/hbci4j/hbci4j-core/4.1.17/hbci4j-core-4.1.17.jar \
+    https://maven-central.storage-download.googleapis.com/maven2/com/github/hbci4j/hbci4j-core/4.1.17/hbci4j-core-4.1.17.jar \
     /tmp/hbci4j-core-4.1.17.jar
 
 RUN --mount=type=bind,from=node-release,source=/node.tar.xz,target=/tmp/node.tar.xz \
