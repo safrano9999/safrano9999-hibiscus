@@ -56,16 +56,16 @@ jobs:
           - arch: amd64
             runner: ubuntu-latest
             node_arch: x64
-            node_sha256: d28a96af6c38596f6d9d97c0ee531c13d238d757742387d1928de822d959e997
+            node_sha256: 8cca2e7a67e8e7d21ba7929638b18c5ad1c77a3229c1105b687dd1522b7c3fc6
           - arch: arm64
             runner: ubuntu-24.04-arm
             node_arch: arm64
-            node_sha256: 406fe3fbde1c054adff8b297c16fdb5af6659db327c1ac8acd46b56ef1af9a92
+            node_sha256: 9e5b85bcf94d014fa1790a3215f9d72974ad5832fa9f9b9459fa01d415fd30af
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 40
     env:
       IMAGE_NAME: ghcr.io/safrano9999/safrano9999-hibiscus-${{ matrix.arch }}
-      HIBISCUS_MCP_REF: 888e55f0a6cefaf38fb34af41a7d80bef84b9e39
+      HIBISCUS_MCP_REF: 07f6da226c5e20a6b74bec4b503257909fcc6bcd
       DOCKER_BUILD_RECORD_UPLOAD: "false"
     steps:
       - name: Check out repository
@@ -148,8 +148,8 @@ jobs:
           docker run --rm --entrypoint /bin/bash "$image" -lc '
             set -euo pipefail
             test -f /usr/local/hibiscus/plugins/hibiscus/lib/hbci4j-core-4.1.17.jar
-            test "$(node --version)" = "v26.13.0"
-            test "$(/usr/bin/node --version)" = "v26.13.0"
+            test "$(node --version)" = "v26.15.0"
+            test "$(/usr/bin/node --version)" = "v26.15.0"
             npm --version
             npx --version
             if rpm -qa --qf "%{NAME}\n" "nodejs*" | grep -q .; then

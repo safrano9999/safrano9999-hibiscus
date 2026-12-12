@@ -11,6 +11,7 @@ case "${1:-}" in
       -jar "$HIBISCUS_RUNTIME/hibiscus/jameica-linux64.jar" -d -p "${HIBISCUS_STORE_PASSWORD:?}"
     ;;
   mcp)
+    export SUPERGATEWAY_BEARER_ENV=HIBISCUS_MCP_REQUEST_BEARER
     export HIBISCUS_MCP_UPSTREAM_URL=https://127.0.0.1:8080
     printf -v stdio '%q %q' "$HIBISCUS_NODE" "$HIBISCUS_RUNTIME/hibiscus-mcp/server.mjs"
     exec "$HIBISCUS_NODE" "$HIBISCUS_RUNTIME/supergateway/dist/index.js" \

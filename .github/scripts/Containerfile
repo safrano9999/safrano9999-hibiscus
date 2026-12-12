@@ -1,14 +1,14 @@
 # Source of truth: SCRIPTS/githubactions. Generated copies are overwritten.
 # syntax=docker/dockerfile:1.7
 
-ARG NODE_IMAGE=docker.io/library/node:26.13.0-alpine@sha256:c6ad9e9c1d80f6eb607c26b4b0a132ff7a2344fad1c78ea3baa2a7d4c8de6d94
+ARG NODE_IMAGE=docker.io/library/node:26.15.0-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e
 
 # Official native glibc binary for the selected Fedora architecture.
 FROM scratch AS node-release
 ARG NODE_ARCH=x64
-ARG NODE_SHA256=d28a96af6c38596f6d9d97c0ee531c13d238d757742387d1928de822d959e997
+ARG NODE_SHA256=8cca2e7a67e8e7d21ba7929638b18c5ad1c77a3229c1105b687dd1522b7c3fc6
 ADD --checksum=sha256:${NODE_SHA256} \
-    https://nodejs.org/dist/v26.13.0/node-v26.13.0-linux-${NODE_ARCH}.tar.xz /node.tar.xz
+    https://nodejs.org/dist/v26.15.0/node-v26.15.0-linux-${NODE_ARCH}.tar.xz /node.tar.xz
 
 FROM ${NODE_IMAGE} AS hibiscus-mcp
 RUN apk add --no-cache bash git
@@ -48,7 +48,7 @@ RUN --mount=type=bind,from=node-release,source=/node.tar.xz,target=/tmp/node.tar
  && ln -s /usr/local/bin/node /usr/bin/node \
  && ln -s /usr/local/bin/npm /usr/bin/npm \
  && ln -s /usr/local/bin/npx /usr/bin/npx \
- && test "$(/usr/bin/node --version)" = "v26.13.0" \
+ && test "$(/usr/bin/node --version)" = "v26.15.0" \
  && useradd --system --home-dir /var/lib/hibiscus --create-home hibiscus \
  && useradd --system --home-dir /var/lib/hibiscus-mcp --create-home hibiscus-mcp \
  && grep -q 'name="hibiscus" version="2.12.4"' /usr/local/hibiscus/plugins/hibiscus/plugin.xml \
@@ -134,13 +134,15 @@ RUN node --check /opt/hibiscus-mcp/server.mjs \
 RUN grep -q 'setContentType' /usr/local/hibiscus/plugins/hibiscus.server/lib/velocity/includes/header.vm \
  && grep -q 'setContentType' /usr/local/hibiscus/plugins/jameica.webadmin/lib/velocity/includes/header.vm
 
+ENV SUPERGATEWAY_BEARER_ENV=HIBISCUS_MCP_REQUEST_BEARER
+
 LABEL org.opencontainers.image.title="safrano9999-hibiscus" \
       org.opencontainers.image.description="Fedora 45, Hibiscus Server 2.12.4 and bearer-aware Hibiscus MCP" \
       org.opencontainers.image.source="https://github.com/safrano9999/safrano9999-hibiscus" \
       io.safrano9999.jameica.version="2.12.0" \
       io.safrano9999.hibiscus.version="2.12.4" \
       io.safrano9999.hbci4java.version="4.1.17" \
-      io.safrano9999.nodejs.version="26.13.0" \
+      io.safrano9999.nodejs.version="26.15.0" \
       io.safrano9999.hibiscus.vop-approve.default="true" \
       io.safrano9999.hibiscus.distribution.digest="sha256:6004750aa84d5ddbe6c46ea6dce87cb01cdc2af347ca8bab0f181e720ae5a3df" \
       org.opencontainers.image.base.name="registry.fedoraproject.org/fedora:45" \
