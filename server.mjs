@@ -61,7 +61,10 @@ server.registerTool("create_transfer", {
     recipient_iban: z.string().min(15).max(34),
     recipient_bic: z.string().max(11).optional(),
     amount: z.number().positive(),
-    purpose: z.string().min(1).max(140),
+    purpose: z.string().min(1).max(140).regex(
+      /^[A-Za-z0-9 /?:().,'+-]+$/,
+      "The transfer purpose may contain only A-Z, a-z, 0-9, spaces, and these characters: / - ? : ( ) . , ' +",
+    ),
     execution_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
     instant: z.boolean().default(false),
   },

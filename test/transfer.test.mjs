@@ -97,3 +97,21 @@ test("invalid transfer arguments cause no upstream call", async (t) => {
   assert.equal(result.isError, true);
   assert.equal(requests.length, 0);
 });
+
+test("the transfer purpose accepts only the SEPA basic character set before any upstream call", async (t) => {
+  const { client, requests } = await fixture(t);
+  const allowed = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 /-?:().,'+";
+  for (const suffix of ["€", "&", "ä", "@", "_", "\t", "\n", "\r", "\u00a0"]) {
+    const result = await client.callTool({ name: "create_transfer", arguments: { ...args, purpose: "Invoice" + suffix } });
+    assert.equal(result.isError, true);
+    assert.match(result.content[0].text, /The transfer purpose may contain only/);
+  }
+  assert.equal(requests.length, 0);
+
+  const result = await client.callTool({
+    name: "create_transfer",
+    arguments: { ...args, recipient_name: "Example & Co. KG", purpose: allowed },
+  });
+  assert.notEqual(result.isError, true);
+  assert.equal(JSON.parse(result.content[0].text).stored, true);
+});
