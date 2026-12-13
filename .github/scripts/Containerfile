@@ -13,7 +13,7 @@ ADD --checksum=sha256:${NODE_SHA256} \
 FROM ${NODE_IMAGE} AS hibiscus-mcp
 RUN apk add --no-cache bash git
 WORKDIR /src/hibiscus-mcp
-COPY build/mcp-source/ ./
+COPY mcp/ ./
 RUN npm ci --omit=dev \
  && npm test \
  && HIBISCUS_MCP_NODE=/usr/local/bin/node scripts/setup-supergateway.sh \

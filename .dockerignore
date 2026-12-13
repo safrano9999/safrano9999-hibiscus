@@ -7,7 +7,7 @@
 *-compose.yml
 .runtime
 .state
-build/mcp-source/.git
-build/mcp-source/node_modules
-build/mcp-source/.runtime
+mcp/.git
+mcp/node_modules
+mcp/.runtime
 baremetal/generated

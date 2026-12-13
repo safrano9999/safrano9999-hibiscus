@@ -68,27 +68,12 @@ jobs:
     timeout-minutes: 40
     env:
       IMAGE_NAME: ghcr.io/safrano9999/safrano9999-hibiscus-${{ matrix.arch }}
-      HIBISCUS_MCP_REF: 07f6da226c5e20a6b74bec4b503257909fcc6bcd
       DOCKER_BUILD_RECORD_UPLOAD: "false"
     steps:
       - name: Check out repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-
-      - name: Check out standalone-capable MCP source
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          repository: safrano9999/HIBISCUS_MCP
-          ref: ${{ env.HIBISCUS_MCP_REF }}
-          path: build/mcp-source
-          fetch-depth: 1
-          persist-credentials: false
-
-      - name: Record MCP source
-        id: mcp
-        shell: bash
-        run: echo "commit=$(git -C build/mcp-source rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Resolve image tags
         id: tags
@@ -132,7 +117,7 @@ jobs:
           tags: ${{ steps.tags.outputs.candidate }}
           labels: |
             io.safrano9999.build.commit=${{ github.sha }}
-            io.safrano9999.hibiscus-mcp.commit=${{ steps.mcp.outputs.commit }}
+            io.safrano9999.hibiscus-mcp.commit=${{ github.sha }}
 
       - name: Smoke-test candidate image
         env:

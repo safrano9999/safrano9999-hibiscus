@@ -1,7 +1,7 @@
 # safrano9999-hibiscus
 
 Ein gemeinsames Image für Hibiscus Server und den eigenständig nutzbaren
-[HIBISCUS_MCP](https://github.com/safrano9999/HIBISCUS_MCP).
+[HIBISCUS_MCP](mcp).
 
 Image: `ghcr.io/safrano9999/safrano9999-hibiscus:latest`
 
@@ -152,8 +152,7 @@ nur die Container-Betriebsart. Genau eine Betriebsart gleichzeitig verwenden.
 
 Die SOT liegt in `SCRIPTS/githubactions/safrano9999-hibiscus`; die generierten
 Dateien werden hier unter `.github/` eingecheckt. Das `Containerfile` im Repo
-ist dieselbe Build-Rezeptur. GitHub Actions lädt `safrano9999/HIBISCUS_MCP` mit
-Tiefe 1 vom im Workflow fest gepinnten Commit und vermerkt diesen im Image.
+ist dieselbe Build-Rezeptur. Both image builds use the MCP source in `mcp/` at the same revision.
 Fedora-Compose und Prüflogik stammen ebenfalls aus einem festen Commit der
 ucore-Kaskade; Archiv, Manifest und sämtliche OCI-Blobs werden verifiziert.
 Es wird nur das gemeinsame Image veröffentlicht.
@@ -171,4 +170,4 @@ liest den tatsächlichen VoP-Wert im gestarteten Server: fehlender Eintrag ergib
 Release-Tag und `latest` werden erst nach diesen Tests auf den Kandidaten gesetzt.
 
 Das optionale Standalone-Containerfile bleibt im MCP-Quellrepo unter
-[`STANDALONE/Containerfile`](https://github.com/safrano9999/HIBISCUS_MCP/blob/main/STANDALONE/Containerfile).
+[`STANDALONE/Containerfile`](mcp/STANDALONE/Containerfile).
